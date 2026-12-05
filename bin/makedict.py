@@ -271,6 +271,9 @@ IGNORE_YOMIS = {
 META_PAGE_PATTERNS = (
     re.compile(r".*年表$"),
     re.compile(r".+の(?:地方)?行政区画$"),
+    re.compile(r".+[市区町]の(?:町名|地名)$"),
+    re.compile(r".+[市県]内の通り$"),
+    re.compile(r".+の(?:ディスコグラフィ|作品|比較)$"),
     re.compile(r".*(?:の)?一覧$"),
     re.compile(r".*用語集$"),
 )
