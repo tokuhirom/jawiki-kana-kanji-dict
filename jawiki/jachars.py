@@ -80,7 +80,7 @@ def normalize_hiragana(s):
     s = jaconv.normalize(s, "NFKC")
     s = _RE_U_DAKUTEN.sub("ぶ", s)
     s = _RE_ODORIJI.sub(r"\1\1", s)
-    s = _RE_ODORIJI_DAKUON.sub(lambda m: m[1] + HIRAGANA_DAKUON_MAP[m[1]], s)
+    s = _RE_ODORIJI_DAKUON.sub(lambda m: m[1] + HIRAGANA_DAKUON_MAP.get(m[1], m[1]), s)
     ps = s
     while True:
         s = s.translate(HIRAGANA_NORMALIZER)

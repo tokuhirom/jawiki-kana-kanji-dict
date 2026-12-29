@@ -82,3 +82,12 @@ testdata = [
 @pytest.mark.parametrize("src,expected", testdata)
 def test_scan_words(src, expected):
     assert list(scanner.scan_words(src)) == expected
+
+
+def test_scan_words_unbalanced_paren():
+    # カッコの対応が崩れていても、後続の単語を拾い、読みは際限なく伸びない
+    words = list(scanner.scan_words("'''愛'''（あい（さだめ）" + "、" * 5000 + "'''恋'''（こい）"))
+    assert [kanji for kanji, _ in words] == ["愛", "恋"]
+    assert words[0][1].startswith("あい（さだめ）、")
+    assert len(words[0][1]) < 2 * scanner.MAX_PAREN_SCAN_LENGTH
+    assert words[1][1] == "こい"

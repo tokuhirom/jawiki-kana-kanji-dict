@@ -53,3 +53,9 @@ def test_is_katakana(s, expected):
 )
 def test_normalize_hiragana(s, p):
     assert jachars.normalize_hiragana(s) == jachars.normalize_hiragana(p)
+
+
+@pytest.mark.parametrize("s", ["あゞ", "がゞ", "んゞ"])
+def test_normalize_hiragana_odoriji_without_dakuon(s):
+    # 濁音にできない文字の後ろに「ゞ」があっても、例外にせず同じ文字の繰り返しとして扱う
+    assert jachars.normalize_hiragana(s) == jachars.normalize_hiragana(s[0] * 2)
