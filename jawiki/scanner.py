@@ -1,21 +1,24 @@
 import re
 
+# 閉じカッコを探す範囲の上限。読みとして使えるのは先頭付近だけなので、
+# カッコの対応が崩れた行で毎回行末まで走査しないように打ち切る。
+MAX_PAREN_SCAN_LENGTH = 1000
 
-def scan_until_closing_paren(s, start_level=1):
+
+def scan_until_closing_paren(s, pos=0, start_level=1):
+    """s[pos:] から対応する閉じカッコを探し、(続きの位置, カッコ内の文字列) を返す。"""
     level = start_level
-    chars = []
-    for i in range(len(s)):
+    end = min(len(s), pos + MAX_PAREN_SCAN_LENGTH)
+    for i in range(pos, end):
         if s[i] == "（" or s[i] == "(":
             level += 1
         elif s[i] == "）" or s[i] == ")":
             level -= 1
             if level == 0:
-                s = s[i + 1 :]
-                return s, "".join(chars)
-        chars.append(s[i])
+                return i + 1, s[pos:i]
 
-    # 最後まで対応するコッカが見つからない場合でも、返す。
-    return s, "".join(chars)
+    # 対応するカッコが見つからない場合でも、見た範囲を返す。位置は進めない。
+    return pos, s[pos:end]
 
 
 # {{読み仮名|'''漢字'''|かな}} のパターンを除去する
@@ -29,34 +32,23 @@ YOMI_PATTERN = re.compile(
 
 
 def scan_words(s):
-    while True:
-        m = YOMI_PATTERN.search(s)
-        if m:
-            # {{読み仮名|'''漢字'''|かな}}
-            if m[1] and m[2]:
-                yield m[1], m[2]
-                s = s[m.end() :]
-                continue
+    pos = 0
+    while m := YOMI_PATTERN.search(s, pos):
+        pos = m.end()
 
-            # （='''糞掃'''）
-            if m[3]:
-                s = s[m.end() :]
-                continue
-
-            # '''漢字'''（ふりがな）
-            for i, j in [(4, 5), (6, 7)]:
-                if m[i] and m[j]:
-                    kanji = m[i]
-                    yomi = m[j]
-                    if "（" in yomi:
-                        s = s[m.end() :]
-                        s, ext_yomi = scan_until_closing_paren(s, start_level=yomi.count("（") + 0)
-                        yomi += "）" + ext_yomi
-                    else:
-                        s = s[m.end() :]
-                    yield kanji, yomi
-                    break
-
+        # {{読み仮名|'''漢字'''|かな}}
+        if m[1] and m[2]:
+            yield m[1], m[2]
             continue
 
-        break
+        # （='''糞掃'''）
+        if m[3]:
+            continue
+
+        # '''漢字'''（ふりがな）
+        # 『'''漢字'''』（ふりがな）
+        kanji, yomi = (m[4], m[5]) if m[4] else (m[6], m[7])
+        if "（" in yomi:
+            pos, ext_yomi = scan_until_closing_paren(s, pos, start_level=yomi.count("（"))
+            yomi += "）" + ext_yomi
+        yield kanji, yomi

@@ -30,8 +30,9 @@ _RE_HTML_ENTITY = re.compile(r"(&(?:[a-z_-]+|#[0-9]+|#x[0-9A-Fa-f]+);)")
 # kanji_filter patterns
 _RE_LANG = re.compile(r"\{\{lang\|[a-zA-Z_-]+\|(.+?)\}\}")
 _RE_TEMPLATE = re.compile(r"\{\{(?:En|IPA-en|要出典範囲|linktext|unicode|Anchor|Vanchor|[A-Z0-9]+フォント)\|(.+)\}\}")
-_RE_WIKILINK_LABEL = re.compile(r"\[\[(?:.*)\|(.*)\]\]")
-_RE_WIKILINK = re.compile(r"\[\[(.*)\]\]")
+_RE_FILE_LINK = re.compile(r"\[\[(?:ファイル|画像|File|Image):[^\[\]]*\]\]", re.IGNORECASE)
+_RE_WIKILINK_LABEL = re.compile(r"\[\[[^\[\]]*\|([^\[\]|]*)\]\]")
+_RE_WIKILINK = re.compile(r"\[\[([^\[\]]*)\]\]")
 _RE_WHITESPACE = re.compile(r"\s+")
 
 # yomi_filter patterns
@@ -119,6 +120,11 @@ class Converter:
         # まっちでーじぇいりーぐ /マッチデー{{unicode|♥}}Jリーグ/
         # '''{{linktext|六根}}'''（ろっこん）
         kanji = _RE_TEMPLATE.sub(r"\1", kanji)
+
+        # 蛤[[画像:Hiragana_SI_01.png|24px]]る
+        # 画像は外字の代わりに使われていて、正しい表記を復元できないので、空にして後段で除外させる。
+        if _RE_FILE_LINK.search(kanji):
+            return ""
 
         # [[ページ名|リンクラベル]]
         kanji = _RE_WIKILINK_LABEL.sub(r"\1", kanji)

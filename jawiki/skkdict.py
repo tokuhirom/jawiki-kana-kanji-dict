@@ -1,5 +1,23 @@
 import re
 
+_RE_CONCAT = re.compile(r'^\(concat "(.*)"\)$')
+_RE_ESCAPE = re.compile(r"\\([0-7]{3}|.)")
+
+
+def escape_candidate(kanji):
+    """SKK 辞書で区切り文字になる / と ; を含む候補を (concat "...") 形式にする。"""
+    if "/" not in kanji and ";" not in kanji:
+        return kanji
+    escaped = kanji.replace("\\", "\\\\").replace('"', '\\"').replace("/", r"\057").replace(";", r"\073")
+    return f'(concat "{escaped}")'
+
+
+def unescape_candidate(candidate):
+    m = _RE_CONCAT.match(candidate)
+    if not m:
+        return candidate
+    return _RE_ESCAPE.sub(lambda e: chr(int(e[1], 8)) if len(e[1]) == 3 else e[1], m[1])
+
 
 def parse_skkdict(path, encoding="euc-jp"):
     result = {}
@@ -12,7 +30,7 @@ def parse_skkdict(path, encoding="euc-jp"):
             m = line.strip().split(" ", 1)
             yomi, kanjis = m
             kanjis = kanjis.lstrip("/").rstrip("/").split("/")
-            kanjis = [re.sub(";.*", "", k) for k in kanjis]
+            kanjis = [unescape_candidate(re.sub(";.*", "", k)) for k in kanjis]
 
             result[yomi] = set(kanjis)
 
@@ -39,7 +57,7 @@ def write_skkdict(outfname, dictionary):
         for yomi in sorted(dictionary.keys()):
             kanjis = dictionary[yomi]
             if len(kanjis) != 0:
-                ofh.write("%s /%s/\n" % (yomi, "/".join(kanjis)))
+                ofh.write("%s /%s/\n" % (yomi, "/".join(escape_candidate(k) for k in kanjis)))
 
 
 #            if len(kanjis) > 20:
